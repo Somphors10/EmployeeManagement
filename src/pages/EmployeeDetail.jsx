@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { attendanceApi } from '../api/attendance';
 import { documentApi } from '../api/documents';
 import { employeeApi } from '../api/employees';
 import { leaveApi } from '../api/leaves';
@@ -14,7 +15,7 @@ import { employeePath } from '../auth/permissions';
 import { useAuth } from '../auth/AuthContext';
 import { useToast } from '../components/Toast';
 import TransferForm from '../components/TransferForm';
-import { formatDate, formatDateTime, formatFileSize, formatMoney, fullName, prettyEnum } from '../utils/format';
+import { formatDate, formatDateTime, formatFileSize, formatMoney, formatTime, fullName, prettyEnum } from '../utils/format';
 
 export default function EmployeeDetail() {
   const { id } = useParams();
@@ -30,6 +31,7 @@ export default function EmployeeDetail() {
   const [subordinates, setSubordinates] = useState([]);
   const [history, setHistory] = useState([]);
   const [leaves, setLeaves] = useState([]);
+  const [attendances, setAttendances] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -47,7 +49,7 @@ export default function EmployeeDetail() {
     setLoading(true);
     setError('');
     try {
-      const requests = [
+      const [person, allPeople, depts, roles, reports, events, timeOff, files, punches] = await Promise.all([
         employeeApi.getById(id),
         employeeApi.getAll(),
         employeeApi.getDepartments(),
@@ -55,10 +57,11 @@ export default function EmployeeDetail() {
         employeeApi.getSubordinates(id),
         employeeApi.getHistory(id),
         leaveApi.getAll({ employeeId: id }),
-      ];
-      if (can('documents:view')) requests.push(documentApi.getAll(id));
-      const [person, allPeople, depts, roles, reports, events, timeOff, files] =
-        await Promise.all(requests);
+        can('documents:view') ? documentApi.getAll(id) : Promise.resolve({ payload: [] }),
+        can('attendance:view')
+          ? attendanceApi.getAll({ employeeId: id })
+          : Promise.resolve({ payload: [] }),
+      ]);
       setEmployee(person.payload);
       setPeople(allPeople.payload || []);
       setDepartments([...(depts.payload || [])].sort((a, b) => String(a).localeCompare(String(b))));
@@ -67,6 +70,9 @@ export default function EmployeeDetail() {
       setHistory(events.payload || []);
       setLeaves(timeOff.payload || []);
       setDocuments(files?.payload || []);
+      setAttendances(
+        [...(punches.payload || [])].sort((a, b) => String(b.workDate || '').localeCompare(String(a.workDate || ''))),
+      );
     } catch (err) {
       setError(err.message);
     } finally {
@@ -115,6 +121,29 @@ export default function EmployeeDetail() {
   const inactive = employee.status === 'INACTIVE';
   const manager = peopleById[employee.managerId];
   const pendingLeaveCount = leaves.filter((leave) => leave.status === 'PENDING').length;
+  const punchHistory = attendances.flatMap((row) => {
+    const items = [];
+    if (row.checkIn) {
+      items.push({
+        id: `${row.id}-in`,
+        eventType: 'CHECKED_IN',
+        description: `Checked in at ${formatTime(row.checkIn)}`,
+        occurredAt: `${row.workDate}T${row.checkIn}`,
+      });
+    }
+    if (row.checkOut) {
+      items.push({
+        id: `${row.id}-out`,
+        eventType: 'CHECKED_OUT',
+        description: `Checked out at ${formatTime(row.checkOut)}`,
+        occurredAt: `${row.workDate}T${row.checkOut}`,
+      });
+    }
+    return items;
+  });
+  const timeline = [...history, ...punchHistory].sort((a, b) =>
+    String(b.occurredAt || '').localeCompare(String(a.occurredAt || '')),
+  );
 
   return (
     <section className="page profile-page">
@@ -194,9 +223,15 @@ export default function EmployeeDetail() {
             <strong>{documents.length}</strong>
           </article>
         )}
+        {can('attendance:view') && (
+          <article className="stat-card">
+            <p>Attendance</p>
+            <strong>{attendances.length}</strong>
+          </article>
+        )}
         <article className="stat-card">
           <p>History</p>
-          <strong>{history.length}</strong>
+          <strong>{timeline.length}</strong>
         </article>
       </div>
 
@@ -205,6 +240,7 @@ export default function EmployeeDetail() {
           ['overview', 'Overview'],
           ['team', 'Team'],
           ['leave', 'Leave'],
+          can('attendance:view') ? ['attendance', 'Attendance'] : null,
           can('documents:view') ? ['files', 'Documents'] : null,
           ['history', 'History'],
         ]
@@ -411,6 +447,42 @@ export default function EmployeeDetail() {
         </article>
       )}
 
+      {tab === 'attendance' && (
+        <article className="panel">
+          <div className="panel-header">
+            <h3>Check-in / check-out history</h3>
+          </div>
+          {attendances.length === 0 ? (
+            <p className="muted">No attendance records for this employee.</p>
+          ) : (
+            <table className="data-table compact">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Check in</th>
+                  <th>Check out</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attendances.map((row) => (
+                  <tr key={row.id}>
+                    <td data-label="Date">{formatDate(row.workDate)}</td>
+                    <td data-label="Check in">{formatTime(row.checkIn)}</td>
+                    <td data-label="Check out">{formatTime(row.checkOut)}</td>
+                    <td data-label="Status">
+                      <span className={`status-badge ${String(row.status || '').toLowerCase().replaceAll('_', '-')}`}>
+                        {prettyEnum(row.status)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </article>
+      )}
+
       {tab === 'files' && (
         <article className="panel">
           <div className="panel-header">
@@ -511,11 +583,11 @@ export default function EmployeeDetail() {
 
       {tab === 'history' && (
         <article className="panel">
-          {history.length === 0 ? (
+          {timeline.length === 0 ? (
             <p className="muted">No activity yet.</p>
           ) : (
             <ol className="timeline">
-              {history.map((event) => (
+              {timeline.map((event) => (
                 <li key={event.id}>
                   <strong>{prettyEnum(event.eventType)}</strong>
                   <p>{event.description}</p>

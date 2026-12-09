@@ -16,6 +16,10 @@ function monthStartISO() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
+function yearStartISO() {
+  return `${new Date().getFullYear()}-01-01`;
+}
+
 function toTimeInput(value) {
   if (!value) return '';
   return String(value).slice(0, 5);
@@ -29,8 +33,8 @@ export default function Attendance() {
   const [employees, setEmployees] = useState([]);
   const [employeeId, setEmployeeId] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [from, setFrom] = useState(monthStartISO());
-  const [to, setTo] = useState(todayISO());
+  const [from, setFrom] = useState(yearStartISO);
+  const [to, setTo] = useState(todayISO);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);

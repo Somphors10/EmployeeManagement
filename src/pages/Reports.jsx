@@ -38,6 +38,10 @@ function Stat({ label, value }) {
   );
 }
 
+function Hint({ children }) {
+  return <p className="page-copy report-hint">{children}</p>;
+}
+
 function ReportTable({ title, columns, rows, empty = 'No data in this period.' }) {
   return (
     <div className="table-card">
@@ -223,6 +227,7 @@ export default function Reports() {
 
       {tab === 'overview' && (
         <>
+          <Hint>A snapshot of the company for the dates above. Open a tab for the full breakdown.</Hint>
           <div className="stat-grid">
             <Stat label="Employees" value={summary?.employees} />
             <Stat label="Pending leave" value={summary?.pendingLeaves} />
@@ -252,6 +257,7 @@ export default function Reports() {
 
       {tab === 'people' && (
         <>
+          <Hint>Headcount right now, plus how people are split by department and job title.</Hint>
           <div className="stat-grid">
             <Stat label="Total" value={people.total} />
             <Stat label="Active" value={people.active} />
@@ -275,6 +281,7 @@ export default function Reports() {
 
       {tab === 'leaves' && (
         <>
+          <Hint>Leave requests in this date range, grouped by type (annual, sick) and by status (pending, approved).</Hint>
           <div className="stat-grid">
             <Stat label="Requests" value={leaves.total} />
             <Stat label="Pending" value={leaves.pending} />
@@ -290,18 +297,32 @@ export default function Reports() {
 
       {tab === 'attendance' && (
         <>
+          <Hint>
+            Each count is one employee on one work day in this date range — not a list of names. Present =
+            on time, Late = checked in after 9:00, Absent = no show, On leave = marked as leave.
+          </Hint>
           <div className="stat-grid">
-            <Stat label="Records" value={attendance.records} />
-            <Stat label="Present" value={attendance.present} />
+            <Stat label="Work days" value={attendance.records} />
+            <Stat label="On time" value={attendance.present} />
             <Stat label="Late" value={attendance.late} />
             <Stat label="Absent" value={attendance.absent} />
+            <Stat label="On leave" value={attendance.onLeave} />
           </div>
-          <ReportTable title="By status" columns={shareColumns} rows={breakdownRows(attendance.byStatus)} />
+          <ReportTable
+            title="How those work days break down"
+            columns={[
+              { key: 'name', label: 'Status' },
+              { key: 'count', label: 'Work days' },
+              { key: 'share', label: '% of days' },
+            ]}
+            rows={breakdownRows(attendance.byStatus)}
+          />
         </>
       )}
 
       {tab === 'payroll' && (
         <>
+          <Hint>Pay records in this date range: how many are still pending versus already paid, and the money involved.</Hint>
           <div className="stat-grid">
             <Stat label="Records" value={payroll.records} />
             <Stat label="Pending" value={payroll.pending} />
@@ -322,6 +343,7 @@ export default function Reports() {
 
       {tab === 'overtime' && (
         <>
+          <Hint>Extra hours requested in this date range, and how many hours are still waiting for approval.</Hint>
           <div className="stat-grid">
             <Stat label="Requests" value={overtime.records} />
             <Stat label="Pending hours" value={overtime.pendingHours} />
@@ -334,6 +356,7 @@ export default function Reports() {
 
       {tab === 'performance' && (
         <>
+          <Hint>Performance reviews in this date range, and how ratings are spread.</Hint>
           <div className="stat-grid">
             <Stat label="Reviews" value={performance.reviews} />
             <Stat label="Average rating" value={performance.averageRating || '—'} />

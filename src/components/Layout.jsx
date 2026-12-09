@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import AccountMenu from './AccountMenu';
 import { useConfirm } from './ConfirmDialog';
 import NotificationBell from './NotificationBell';
+import ThemeToggle from './ThemeToggle';
 import {
   IconBuilding,
   IconChart,
@@ -177,6 +178,7 @@ export default function Layout() {
             </button>
           </div>
           <div className="topbar-end">
+            <ThemeToggle />
             <NotificationBell />
             <AccountMenu
               user={user}

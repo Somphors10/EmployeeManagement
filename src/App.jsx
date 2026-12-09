@@ -4,6 +4,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { RequireAuth, RequirePermission } from './auth/RequireAuth';
 import Layout from './components/Layout';
 import { ToastProvider } from './components/Toast';
+import { ThemeProvider } from './theme';
 import Announcements from './pages/Announcements';
 import Attendance from './pages/Attendance';
 import Dashboard from './pages/Dashboard';
@@ -28,7 +29,8 @@ import Users from './pages/Users';
 
 export default function App() {
   return (
-    <ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
       <BrowserRouter>
         <AuthProvider>
           <Routes>
@@ -199,6 +201,7 @@ export default function App() {
           </Routes>
         </AuthProvider>
       </BrowserRouter>
-    </ToastProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

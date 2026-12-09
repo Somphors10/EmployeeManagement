@@ -301,3 +301,20 @@ export function IconBell() {
     </svg>
   );
 }
+
+export function IconSun() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v2.2M12 18.8V21M4.2 12H6.4M17.6 12h2.2M6.1 6.1l1.6 1.6M16.3 16.3l1.6 1.6M17.9 6.1l-1.6 1.6M7.7 16.3l-1.6 1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function IconMoon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M16.2 13.4A6.4 6.4 0 0 1 10.6 4.8 7 7 0 1 0 19.2 13.4a6.3 6.3 0 0 1-3 0Z" />
+    </svg>
+  );
+}

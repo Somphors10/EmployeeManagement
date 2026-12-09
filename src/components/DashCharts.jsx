@@ -57,7 +57,7 @@ export function DonutChart({ rows, label, unit = 'total' }) {
     <div className="dash-donut" aria-label={label}>
       <div className="dash-donut-ring">
         <svg viewBox="0 0 140 140">
-          <circle cx={cx} cy={cy} r={r} fill="none" stroke="#eef2f7" strokeWidth={ring} />
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--line)" strokeWidth={ring} />
           {rows.map((row) => {
             const share = row.count / total;
             const len = Math.max(0, share * circ - gap);
